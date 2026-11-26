@@ -2,6 +2,7 @@ package com.example.ticket.sse;
 
 import com.example.ticket.security.LoginUser;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -18,7 +19,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 @Slf4j
 @Component
-public class SseHub {
+public class SseHub implements SmartLifecycle {
     private record Conn(LoginUser user, SseEmitter emitter) {
     }
 
@@ -59,6 +60,33 @@ public class SseHub {
 
     public int size() {
         return conns.size();
+    }
+
+    // ---- 生命周期：停机时先主动关闭所有 SSE 连接 ----
+    // SSE 是长连接，Tomcat 优雅停机会一直等它结束（默认最多 30 秒），发版时每个实例都要多等 30 秒。
+    // 这里的 phase 比 Web 服务器的优雅停机大，所以会先被调用：关掉连接后浏览器 EventSource 自动重连到其他实例。
+    private volatile boolean running;
+
+    @Override
+    public void start() {
+        running = true;
+    }
+
+    @Override
+    public void stop() {
+        running = false;
+        conns.values().forEach(c -> c.emitter().complete());
+        conns.clear();
+    }
+
+    @Override
+    public boolean isRunning() {
+        return running;
+    }
+
+    @Override
+    public int getPhase() {
+        return Integer.MAX_VALUE;
     }
 
     private void send(String id, SseEmitter emitter, String event, Object data) {
