@@ -43,4 +43,14 @@ class AuthTest extends IntegrationTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.length()").value(7));
     }
+
+    @Test
+    void agentListHidesPasswordAndIsStaffOnly() throws Exception {
+        mvc.perform(get("/api/users/agents").header("Authorization", TestAuth.login(mvc, "emp1")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/users/agents").header("Authorization", TestAuth.login(mvc, "agent_net")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(4))
+                .andExpect(jsonPath("$.data[0].passwordHash").doesNotExist());
+    }
 }

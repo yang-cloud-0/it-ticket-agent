@@ -53,4 +53,15 @@ public class AuthController {
     public Result<List<User>> users() {
         return Result.ok(userMapper.selectList(null));
     }
+
+    public record AgentView(Long id, String realName, String skillGroup) {
+    }
+
+    /** 坐席台转派下拉框用：只暴露姓名和技能组，不返回密码哈希等字段。 */
+    @GetMapping("/users/agents")
+    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    public Result<List<AgentView>> agents() {
+        return Result.ok(userMapper.selectList(new LambdaQueryWrapper<User>().eq(User::getRole, Role.AGENT))
+                .stream().map(u -> new AgentView(u.getId(), u.getRealName(), u.getSkillGroup())).toList());
+    }
 }
