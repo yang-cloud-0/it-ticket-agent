@@ -29,3 +29,9 @@ management:
     web:
       exposure:
         include: health
+
+app:
+  jwt:
+    # 生产环境务必通过环境变量覆盖
+    secret: ${JWT_SECRET:change-me-please-this-is-a-dev-only-secret-32b}
+    ttl: PT8H

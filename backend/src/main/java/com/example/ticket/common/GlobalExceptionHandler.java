@@ -4,6 +4,7 @@ import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -41,6 +42,15 @@ public class GlobalExceptionHandler {
             IllegalArgumentException.class})
     public ResponseEntity<Result<Void>> handleBadRequest(Exception e) {
         return build(ErrorCode.BAD_REQUEST, e instanceof HttpMessageNotReadableException ? "请求体格式错误" : e.getMessage());
+    }
+
+    /**
+     * @PreAuthorize 拒绝时抛的 AccessDeniedException 发生在 Controller 方法调用阶段，
+     * 会先被这里捕获，而不是交给 Security 的 accessDeniedHandler；不单独处理会被下面的兜底变成 500。
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<Result<Void>> handleDenied(AccessDeniedException e) {
+        return build(ErrorCode.FORBIDDEN, null);
     }
 
     @ExceptionHandler(Exception.class)
