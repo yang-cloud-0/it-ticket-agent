@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "工单分类结果",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["category", "priority", "assigneeId", "confidence", "reason"],
+  "properties": {
+    "category": {"enum": ["NETWORK", "ACCOUNT", "HARDWARE", "SOFTWARE", "OTHER"]},
+    "priority": {"enum": ["P1", "P2", "P3", "P4"]},
+    "assigneeId": {"type": ["integer", "null"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "reason": {"type": "string", "maxLength": 200}
+  }
+}

@@ -34,9 +34,24 @@ public interface TicketMapper extends BaseMapper<Ticket> {
     int escalate(@Param("id") Long id, @Param("deadline") LocalDateTime deadline,
                  @Param("priority") String priority, @Param("nextDeadline") LocalDateTime nextDeadline);
 
-    /** 异步分类只补空分类：WHERE category IS NULL，员工手选的分类不会被覆盖。 */
-    @Update("UPDATE ticket SET category = #{category} WHERE id = #{id} AND category IS NULL")
-    int fillCategory(@Param("id") Long id, @Param("category") String category);
+    /**
+     * 写回分类结果：只在 ai_status = PENDING 时生效（重复消息只写一次）；
+     * 员工手选的分类不覆盖；不动 version，避免和抢单的乐观锁互相干扰。
+     */
+    @Update("""
+            UPDATE ticket SET ai_status = 'DONE', ai_source = #{r.source}, ai_category = #{r.category},
+              ai_priority = #{r.priority}, ai_assignee_id = #{r.assigneeId}, ai_confidence = #{r.confidence},
+              ai_reason = #{r.reason}, category = IFNULL(category, #{r.category})
+            WHERE id = #{id} AND ai_status = 'PENDING'
+            """)
+    int saveAiResult(@Param("id") Long id, @Param("r") com.example.ticket.ai.ClassificationResult r);
+
+    @Select("""
+            SELECT assignee_id AS assigneeId, COUNT(*) AS cnt FROM ticket
+            WHERE assignee_id IS NOT NULL AND status IN ('ASSIGNED', 'IN_PROGRESS', 'REOPENED')
+            GROUP BY assignee_id
+            """)
+    List<Map<String, Object>> openCountByAssignee();
 
     /** 统计口径：按 resolved_at（解决时间）落在区间内计数，而不是按创建时间；重开过的工单以最后一次解决为准。 */
     @Select("""

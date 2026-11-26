@@ -29,4 +29,11 @@ public class Ticket {
     private LocalDateTime resolvedAt;
     private LocalDateTime slaDeadline;
     private Integer escalateCount;
+    private String aiStatus;
+    private String aiSource;
+    private String aiCategory;
+    private String aiPriority;
+    private Long aiAssigneeId;
+    private java.math.BigDecimal aiConfidence;
+    private String aiReason;
 }

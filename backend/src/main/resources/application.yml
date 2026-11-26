@@ -16,6 +16,15 @@ spring:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
       timeout: 2s
+  ai:
+    openai:
+      # 任意 OpenAI 兼容端点：阿里百炼 https://dashscope.aliyuncs.com/compatible-mode 、DeepSeek https://api.deepseek.com
+      base-url: ${LLM_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode}
+      api-key: ${LLM_API_KEY:not-configured}
+      chat:
+        options:
+          model: ${LLM_MODEL:qwen-plus}
+          temperature: 0
   rabbitmq:
     host: ${RABBITMQ_HOST:127.0.0.1}
     port: ${RABBITMQ_PORT:5672}
@@ -50,6 +59,10 @@ management:
         include: health
 
 app:
+  ai:
+    enabled: ${AI_ENABLED:true}        # 没有配置 Key 时会自动走规则
+    min-confidence: 0.6                # 低于它就回退规则分派
+    timeout: PT20S
   mq:
     max-retries: 3          # 消费失败最多重试 3 次，之后进死信停车场
     retry-delay-ms: 5000    # 每次重试间隔（重试队列的 TTL）

@@ -27,9 +27,17 @@ CREATE TABLE IF NOT EXISTS ticket (
     resolved_at DATETIME      NULL,
     sla_deadline DATETIME     NULL COMMENT '按优先级计算的处理时限',
     escalate_count INT        NOT NULL DEFAULT 0 COMMENT 'SLA 超时自动升级次数',
+    ai_status   VARCHAR(8)    NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING / DONE',
+    ai_source   VARCHAR(8)    NULL COMMENT 'LLM 或 RULE（模型不可用 / 输出不合法 / 置信度低时回退规则）',
+    ai_category VARCHAR(16)   NULL,
+    ai_priority VARCHAR(4)    NULL,
+    ai_assignee_id BIGINT     NULL COMMENT '推荐处理人，坐席或管理员确认后才真正指派',
+    ai_confidence DECIMAL(3,2) NULL,
+    ai_reason   VARCHAR(300)  NULL,
     UNIQUE KEY uk_creator_request (creator_id, request_id) COMMENT '幂等最后一道防线',
     KEY idx_creator_created (creator_id, created_at),
-    KEY idx_status_created (status, created_at)
+    KEY idx_status_created (status, created_at),
+    KEY idx_ai_status (ai_status, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='工单';
 
 CREATE TABLE IF NOT EXISTS op_log (
