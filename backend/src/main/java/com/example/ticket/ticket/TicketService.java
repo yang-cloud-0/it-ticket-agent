@@ -12,10 +12,16 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 @Service
 @RequiredArgsConstructor
 public class TicketService {
     private final TicketMapper ticketMapper;
+    private final TicketStateMachine stateMachine;
 
     @Transactional
     public Ticket create(LoginUser user, CreateTicketRequest req) {
@@ -48,6 +54,29 @@ public class TicketService {
         }
         checkVisible(user, t);
         return t;
+    }
+
+    @Transactional
+    public Ticket changeStatus(LoginUser user, Long id, TicketStatus target) {
+        Ticket t = detail(user, id);
+        stateMachine.check(user, t, target);
+        if (ticketMapper.casStatus(id, t.getStatus(), target) == 0) {
+            throw new BizException(ErrorCode.CONFLICT); // 读到之后、更新之前被别人改了
+        }
+        return ticketMapper.selectById(id);
+    }
+
+    public Map<String, Object> stats(LocalDate from, LocalDate to) {
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay(); // 左闭右开，包含 to 当天
+        Map<String, Object> resolved = ticketMapper.resolvedStats(start, end);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("from", from);
+        out.put("to", to);
+        out.put("resolved", resolved.get("resolved"));
+        out.put("avgResolveMinutes", resolved.get("avgMinutes"));
+        out.put("createdByCategory", ticketMapper.countByCategory(start, end));
+        return out;
     }
 
     static void checkVisible(LoginUser user, Ticket t) {

@@ -6,6 +6,11 @@ import com.example.ticket.security.CurrentUser;
 import com.example.ticket.ticket.TicketDtos.CreateTicketRequest;
 import com.example.ticket.ticket.TicketDtos.TicketQuery;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import org.springframework.format.annotation.DateTimeFormat;
+
+import java.time.LocalDate;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +30,21 @@ public class TicketController {
     @GetMapping
     public Result<PageResult<Ticket>> page(TicketQuery query) {
         return Result.ok(ticketService.page(CurrentUser.get(), query));
+    }
+
+    public record ChangeStatusRequest(@NotNull(message = "目标状态不能为空") TicketStatus target) {
+    }
+
+    @PatchMapping("/{id}/status")
+    public Result<Ticket> changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest req) {
+        return Result.ok(ticketService.changeStatus(CurrentUser.get(), id, req.target()));
+    }
+
+    @GetMapping("/stats")
+    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    public Result<Map<String, Object>> stats(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+                                             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return Result.ok(ticketService.stats(from, to));
     }
 
     @GetMapping("/{id}")

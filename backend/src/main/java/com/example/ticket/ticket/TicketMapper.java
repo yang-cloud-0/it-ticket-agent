@@ -2,7 +2,41 @@ package com.example.ticket.ticket;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 @Mapper
 public interface TicketMapper extends BaseMapper<Ticket> {
+
+    /**
+     * 带旧状态条件的更新（CAS）：两个请求同时把 IN_PROGRESS 改成 RESOLVED 时，
+     * 只有一个能更新到 1 行，另一个更新 0 行，由 Service 报"已被修改"。
+     */
+    @Update("""
+            UPDATE ticket SET status = #{to},
+              resolved_at = CASE WHEN #{to} = 'RESOLVED' THEN NOW() WHEN #{to} = 'REOPENED' THEN NULL ELSE resolved_at END
+            WHERE id = #{id} AND status = #{from}
+            """)
+    int casStatus(@Param("id") Long id, @Param("from") TicketStatus from, @Param("to") TicketStatus to);
+
+    /** 统计口径：按 resolved_at（解决时间）落在区间内计数，而不是按创建时间；重开过的工单以最后一次解决为准。 */
+    @Select("""
+            SELECT COUNT(*) AS resolved,
+                   ROUND(AVG(TIMESTAMPDIFF(MINUTE, created_at, resolved_at)), 1) AS avgMinutes
+            FROM ticket
+            WHERE resolved_at >= #{from} AND resolved_at < #{to} AND status IN ('RESOLVED', 'CLOSED')
+            """)
+    Map<String, Object> resolvedStats(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
+
+    @Select("""
+            SELECT IFNULL(category, 'UNCLASSIFIED') AS category, COUNT(*) AS cnt
+            FROM ticket WHERE created_at >= #{from} AND created_at < #{to}
+            GROUP BY IFNULL(category, 'UNCLASSIFIED')
+            """)
+    List<Map<String, Object>> countByCategory(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 }
