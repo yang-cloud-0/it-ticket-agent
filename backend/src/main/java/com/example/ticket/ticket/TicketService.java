@@ -29,6 +29,7 @@ public class TicketService {
     private final IdempotencyGuard idempotency;
     private final TicketTxCreator txCreator;
     private final TicketCacheService cache;
+    private final org.springframework.context.ApplicationEventPublisher events;
     private static final Duration IDEMPOTENT_TTL = Duration.ofSeconds(60);
 
     /**
@@ -88,6 +89,7 @@ public class TicketService {
             throw new BizException(ErrorCode.CONFLICT); // 读到之后、更新之前被别人改了（也可能是缓存里的旧状态）
         }
         cache.evictAfterWrite(id);
+        events.publishEvent(new TicketChangedEvent(id, "status:" + target));
         return ticketMapper.selectById(id);
     }
 

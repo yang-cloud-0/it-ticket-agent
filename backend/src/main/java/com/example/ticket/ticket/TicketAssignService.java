@@ -30,6 +30,7 @@ public class TicketAssignService {
     private final UserMapper userMapper;
     private final RedissonClient redisson;
     private final TicketCacheService cache;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     public Ticket claim(LoginUser agent, Long id) {
         RLock lock = redisson.getLock("lock:ticket:" + id);
@@ -77,6 +78,7 @@ public class TicketAssignService {
             throw new BizException(ErrorCode.CONFLICT, "工单已被其他坐席抢走");
         }
         cache.evictAfterWrite(id);
+        events.publishEvent(new TicketChangedEvent(id, "assigned"));
         return ticketMapper.selectById(id);
     }
 }
