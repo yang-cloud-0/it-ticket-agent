@@ -26,3 +26,16 @@ CREATE TABLE IF NOT EXISTS ticket (
     KEY idx_creator_created (creator_id, created_at),
     KEY idx_status_created (status, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='工单';
+
+CREATE TABLE IF NOT EXISTS op_log (
+    id         BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id    BIGINT        NULL,
+    username   VARCHAR(32)   NULL,
+    action     VARCHAR(32)   NOT NULL,
+    ticket_id  BIGINT        NULL,
+    success    TINYINT(1)    NOT NULL,
+    message    VARCHAR(500)  NULL COMMENT '失败原因',
+    cost_ms    INT           NOT NULL,
+    created_at DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_ticket (ticket_id, id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='操作日志';
