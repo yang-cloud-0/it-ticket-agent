@@ -1,3 +1,6 @@
 app:
   rate-limit:
     create-per-minute: 10000   # 其它测试会频繁提单，放宽；限流用例单独设置
+  mq:
+    max-retries: 2
+    retry-delay-ms: 300      # 测试里把重试间隔缩短

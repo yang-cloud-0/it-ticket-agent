@@ -16,6 +16,20 @@ spring:
       host: ${REDIS_HOST:127.0.0.1}
       port: ${REDIS_PORT:6379}
       timeout: 2s
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    publisher-confirm-type: correlated   # Broker 确认收到后回调，未确认的记日志
+    publisher-returns: true              # 路由不到队列时回调
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        prefetch: 10
+        default-requeue-rejected: false  # 异常不无限重新入队，交给我们自己的重试队列
   sql:
     init:
       mode: always
@@ -36,6 +50,9 @@ management:
         include: health
 
 app:
+  mq:
+    max-retries: 3          # 消费失败最多重试 3 次，之后进死信停车场
+    retry-delay-ms: 5000    # 每次重试间隔（重试队列的 TTL）
   rate-limit:
     create-per-minute: 5   # 每个员工每分钟最多提 5 张单
   cache:

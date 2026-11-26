@@ -25,6 +25,10 @@ public interface TicketMapper extends BaseMapper<Ticket> {
             """)
     int casStatus(@Param("id") Long id, @Param("from") TicketStatus from, @Param("to") TicketStatus to);
 
+    /** 异步分类只补空分类：WHERE category IS NULL，员工手选的分类不会被覆盖。 */
+    @Update("UPDATE ticket SET category = #{category} WHERE id = #{id} AND category IS NULL")
+    int fillCategory(@Param("id") Long id, @Param("category") String category);
+
     /** 统计口径：按 resolved_at（解决时间）落在区间内计数，而不是按创建时间；重开过的工单以最后一次解决为准。 */
     @Select("""
             SELECT COUNT(*) AS resolved,

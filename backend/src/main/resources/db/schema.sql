@@ -42,3 +42,13 @@ CREATE TABLE IF NOT EXISTS op_log (
     created_at DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY idx_ticket (ticket_id, id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='操作日志';
+
+CREATE TABLE IF NOT EXISTS notification (
+    id         BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id    BIGINT       NOT NULL,
+    ticket_id  BIGINT       NOT NULL,
+    content    VARCHAR(200) NOT NULL,
+    is_read    TINYINT(1)   NOT NULL DEFAULT 0,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_user (user_id, id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='站内通知';
