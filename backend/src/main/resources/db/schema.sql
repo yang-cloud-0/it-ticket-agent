@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
 
 CREATE TABLE IF NOT EXISTS ticket (
     id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+    request_id  VARCHAR(64)   NOT NULL COMMENT '前端生成的幂等键',
     title       VARCHAR(100)  NOT NULL,
     content     VARCHAR(2000) NOT NULL,
     category    VARCHAR(16)   NULL COMMENT 'NETWORK / ACCOUNT / HARDWARE / SOFTWARE / OTHER，提交时可不填',
@@ -23,6 +24,7 @@ CREATE TABLE IF NOT EXISTS ticket (
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     resolved_at DATETIME      NULL,
+    UNIQUE KEY uk_creator_request (creator_id, request_id) COMMENT '幂等最后一道防线',
     KEY idx_creator_created (creator_id, created_at),
     KEY idx_status_created (status, created_at)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='工单';

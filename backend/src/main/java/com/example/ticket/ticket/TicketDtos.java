@@ -9,6 +9,7 @@ public final class TicketDtos {
     }
 
     public record CreateTicketRequest(
+            @NotBlank(message = "requestId 不能为空") @Size(max = 64, message = "requestId 最多 64 位") String requestId,
             @NotBlank(message = "标题不能为空") @Size(max = 100, message = "标题最多 100 字") String title,
             @NotBlank(message = "描述不能为空") @Size(max = 2000, message = "描述最多 2000 字") String content,
             @Pattern(regexp = "NETWORK|ACCOUNT|HARDWARE|SOFTWARE|OTHER", message = "分类不合法") String category,

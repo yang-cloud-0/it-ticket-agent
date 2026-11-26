@@ -24,6 +24,7 @@ class TicketStatsTest extends IntegrationTestBase {
 
     private long insert(TicketStatus s, String created, String resolved, long assignee) {
         Ticket t = new Ticket();
+        t.setRequestId(java.util.UUID.randomUUID().toString());
         t.setTitle("统计口径样例");
         t.setContent("x");
         t.setStatus(s);

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 public class Ticket {
     @TableId(type = IdType.AUTO)
     private Long id;
+    private String requestId;
     private String title;
     private String content;
     private String category;

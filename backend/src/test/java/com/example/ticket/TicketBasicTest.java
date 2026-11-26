@@ -21,7 +21,7 @@ class TicketBasicTest extends IntegrationTestBase {
     void blankTitleIs400WithChineseMessage() throws Exception {
         mvc.perform(post("/api/tickets").header("Authorization", TestAuth.login(mvc, "emp1"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"\",\"content\":\"VPN 连不上\"}"))
+                        .content("{\"requestId\":\"r1\",\"title\":\"\",\"content\":\"VPN 连不上\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("title：标题不能为空"));
     }
@@ -32,11 +32,7 @@ class TicketBasicTest extends IntegrationTestBase {
         String emp2 = TestAuth.login(mvc, "emp2");
         long mine = 0;
         for (int i = 0; i < 3; i++) {
-            String body = mvc.perform(post("/api/tickets").header("Authorization", emp1)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"title\":\"打印机卡纸 " + i + "\",\"content\":\"三楼打印机\"}"))
-                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-            mine = Long.parseLong(body.replaceAll(".*\"id\":(\\d+).*", "$1"));
+            mine = TestTickets.create(mvc, emp1, "打印机卡纸 " + i, "三楼打印机");
         }
         mvc.perform(get("/api/tickets?page=1&size=2").header("Authorization", emp1))
                 .andExpect(jsonPath("$.data.records.length()").value(2))   // 分页拦截器生效：只返回 2 条
@@ -50,7 +46,7 @@ class TicketBasicTest extends IntegrationTestBase {
                 .andExpect(status().isOk());
         // 坐席不能提单
         mvc.perform(post("/api/tickets").header("Authorization", TestAuth.login(mvc, "agent_hw"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"x\",\"content\":\"y\"}"))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"requestId\":\"r2\",\"title\":\"x\",\"content\":\"y\"}"))
                 .andExpect(status().isForbidden());
     }
 }

@@ -5,13 +5,16 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.ticket.common.BizException;
 import com.example.ticket.common.ErrorCode;
 import com.example.ticket.common.PageResult;
+import com.example.ticket.idempotent.IdempotencyGuard;
 import com.example.ticket.security.LoginUser;
 import com.example.ticket.ticket.TicketDtos.CreateTicketRequest;
 import com.example.ticket.ticket.TicketDtos.TicketQuery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -22,18 +25,37 @@ import java.util.Map;
 public class TicketService {
     private final TicketMapper ticketMapper;
     private final TicketStateMachine stateMachine;
+    private final IdempotencyGuard idempotency;
+    private final TicketTxCreator txCreator;
+    private static final Duration IDEMPOTENT_TTL = Duration.ofSeconds(60);
 
-    @Transactional
+    /**
+     * 提交工单（幂等）。注意这里不加 @Transactional：
+     * Redis 的加锁 / 释放要包在事务外面，否则事务还没提交就把键改成"已完成"，别的请求会读到一个还查不到的 id。
+     */
     public Ticket create(LoginUser user, CreateTicketRequest req) {
-        Ticket t = new Ticket();
-        t.setTitle(req.title().trim());
-        t.setContent(req.content().trim());
-        t.setCategory(req.category());
-        t.setPriority(req.priority() == null ? "P3" : req.priority());
-        t.setStatus(TicketStatus.NEW);
-        t.setCreatorId(user.id());
-        ticketMapper.insert(t);
-        return ticketMapper.selectById(t.getId());
+        String key = "idem:ticket:" + user.id() + ":" + req.requestId();
+        IdempotencyGuard.Acquire acquire = idempotency.tryAcquire(key, IDEMPOTENT_TTL);
+        if (acquire instanceof IdempotencyGuard.Processing) {
+            throw new BizException(ErrorCode.CONFLICT, "请求处理中，请勿重复提交");
+        }
+        if (acquire instanceof IdempotencyGuard.Done done) {
+            return ticketMapper.selectById(done.resultId());
+        }
+        try {
+            Ticket t = txCreator.insert(user, req);
+            idempotency.markDone(key, t.getId(), IDEMPOTENT_TTL);
+            return t;
+        } catch (DuplicateKeyException e) {
+            // 第三层：Redis 键已过期或 Redis 降级，唯一索引拦住了重复插入 → 返回已存在的那张
+            Ticket existing = ticketMapper.selectOne(new LambdaQueryWrapper<Ticket>()
+                    .eq(Ticket::getCreatorId, user.id()).eq(Ticket::getRequestId, req.requestId()));
+            idempotency.markDone(key, existing.getId(), IDEMPOTENT_TTL);
+            return existing;
+        } catch (RuntimeException e) {
+            idempotency.release(key);
+            throw e;
+        }
     }
 
     /** 数据权限：员工只能查到自己提交的工单；坐席和管理员可以查全部。 */

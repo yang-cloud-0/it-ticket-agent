@@ -17,10 +17,7 @@ class OpLogTest extends IntegrationTestBase {
     @Test
     void successAndFailureAreBothLogged() throws Exception {
         String emp = TestAuth.login(mvc, "emp1");
-        String body = mvc.perform(post("/api/tickets").header("Authorization", emp).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"title\":\"VPN 连不上\",\"content\":\"在家连公司 VPN 一直超时\"}"))
-                .andReturn().getResponse().getContentAsString();
-        long id = Long.parseLong(body.replaceAll(".*\"id\":(\\d+).*", "$1"));
+        long id = TestTickets.create(mvc, emp, "VPN 连不上", "在家连公司 VPN 一直超时");
         // 员工直接把 NEW 改成 RESOLVED：非法流转，应失败并留下失败日志
         mvc.perform(patch("/api/tickets/" + id + "/status").header("Authorization", emp)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"target\":\"RESOLVED\"}"));
