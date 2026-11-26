@@ -27,4 +27,6 @@ public class Ticket {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime resolvedAt;
+    private LocalDateTime slaDeadline;
+    private Integer escalateCount;
 }

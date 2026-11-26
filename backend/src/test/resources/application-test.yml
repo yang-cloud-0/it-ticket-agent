@@ -4,3 +4,8 @@ app:
   mq:
     max-retries: 2
     retry-delay-ms: 300      # 测试里把重试间隔缩短
+  sla:
+    P1: PT2S
+    P2: PT2S
+    P3: PT2S
+    P4: PT2S

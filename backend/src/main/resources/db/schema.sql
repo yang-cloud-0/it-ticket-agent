@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS ticket (
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     resolved_at DATETIME      NULL,
+    sla_deadline DATETIME     NULL COMMENT '按优先级计算的处理时限',
+    escalate_count INT        NOT NULL DEFAULT 0 COMMENT 'SLA 超时自动升级次数',
     UNIQUE KEY uk_creator_request (creator_id, request_id) COMMENT '幂等最后一道防线',
     KEY idx_creator_created (creator_id, created_at),
     KEY idx_status_created (status, created_at)

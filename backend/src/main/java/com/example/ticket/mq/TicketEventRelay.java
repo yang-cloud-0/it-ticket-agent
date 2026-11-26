@@ -1,5 +1,6 @@
 package com.example.ticket.mq;
 
+import com.example.ticket.sla.SlaService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.amqp.rabbit.connection.CorrelationData;
@@ -23,10 +24,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TicketEventRelay {
     private final RabbitTemplate rabbitTemplate;
+    private final SlaService slaService;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onCreated(TicketCreatedEvent e) {
         publish(new TicketCreatedMessage(e.ticketId(), e.creatorId(), e.priority()));
+        try {
+            slaService.arm(e.ticketId(), e.priority(), e.slaDeadline());
+        } catch (Exception ex) {
+            log.error("SLA 计时消息发送失败 ticketId={}", e.ticketId(), ex);
+        }
     }
 
     public void publish(TicketCreatedMessage msg) {

@@ -25,6 +25,15 @@ public interface TicketMapper extends BaseMapper<Ticket> {
             """)
     int casStatus(@Param("id") Long id, @Param("from") TicketStatus from, @Param("to") TicketStatus to);
 
+    /** SLA 升级：以消息里的截止时间做条件，重复消息只会生效一次；P1 不再重新计时时 deadline 置空。 */
+    @Update("""
+            UPDATE ticket SET priority = #{priority}, sla_deadline = #{nextDeadline}, escalate_count = escalate_count + 1
+            WHERE id = #{id} AND sla_deadline = #{deadline}
+              AND status NOT IN ('RESOLVED', 'CLOSED', 'CANCELLED')
+            """)
+    int escalate(@Param("id") Long id, @Param("deadline") LocalDateTime deadline,
+                 @Param("priority") String priority, @Param("nextDeadline") LocalDateTime nextDeadline);
+
     /** 异步分类只补空分类：WHERE category IS NULL，员工手选的分类不会被覆盖。 */
     @Update("UPDATE ticket SET category = #{category} WHERE id = #{id} AND category IS NULL")
     int fillCategory(@Param("id") Long id, @Param("category") String category);

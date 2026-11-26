@@ -53,6 +53,11 @@ app:
   mq:
     max-retries: 3          # 消费失败最多重试 3 次，之后进死信停车场
     retry-delay-ms: 5000    # 每次重试间隔（重试队列的 TTL）
+  sla:                      # 各优先级的处理时限，到期未解决自动升级
+    P1: PT30M
+    P2: PT2H
+    P3: PT8H
+    P4: PT24H
   rate-limit:
     create-per-minute: 5   # 每个员工每分钟最多提 5 张单
   cache:

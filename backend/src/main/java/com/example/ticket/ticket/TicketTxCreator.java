@@ -3,10 +3,13 @@ package com.example.ticket.ticket;
 import com.example.ticket.security.LoginUser;
 import com.example.ticket.ticket.TicketDtos.CreateTicketRequest;
 import com.example.ticket.mq.TicketCreatedEvent;
+import com.example.ticket.sla.SlaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 /**
  * 单独一个 Bean 负责"在事务里插入工单"。
@@ -18,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TicketTxCreator {
     private final TicketMapper ticketMapper;
     private final ApplicationEventPublisher events;
+    private final SlaService slaService;
 
     @Transactional
     public Ticket insert(LoginUser user, CreateTicketRequest req) {
@@ -29,9 +33,10 @@ public class TicketTxCreator {
         t.setPriority(req.priority() == null ? "P3" : req.priority());
         t.setStatus(TicketStatus.NEW);
         t.setCreatorId(user.id());
+        t.setSlaDeadline(slaService.deadlineFor(t.getPriority(), LocalDateTime.now()));
         ticketMapper.insert(t);
         // 只是登记一个事件，真正发 MQ 在 TicketEventRelay 里、事务提交之后
-        events.publishEvent(new TicketCreatedEvent(t.getId(), user.id(), t.getPriority()));
+        events.publishEvent(new TicketCreatedEvent(t.getId(), user.id(), t.getPriority(), t.getSlaDeadline()));
         return ticketMapper.selectById(t.getId());
     }
 }
