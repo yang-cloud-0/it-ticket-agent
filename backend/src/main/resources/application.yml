@@ -36,6 +36,8 @@ management:
         include: health
 
 app:
+  rate-limit:
+    create-per-minute: 5   # 每个员工每分钟最多提 5 张单
   cache:
     double-delete: true
     second-delete-delay-ms: 500

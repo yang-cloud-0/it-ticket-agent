@@ -13,6 +13,7 @@ import org.testcontainers.containers.MySQLContainer;
  * 不用 H2 / 内嵌 Redis：唯一索引冲突、Lua 脚本、过期时间等行为必须和生产一致。
  */
 @SpringBootTest
+@org.springframework.test.context.ActiveProfiles("test")
 @AutoConfigureMockMvc
 public abstract class IntegrationTestBase {
 

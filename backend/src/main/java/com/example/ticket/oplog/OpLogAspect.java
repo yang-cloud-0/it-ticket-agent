@@ -21,6 +21,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Aspect
 @Component
+@org.springframework.core.annotation.Order(1)
 @RequiredArgsConstructor
 public class OpLogAspect {
     private final OpLogMapper mapper;

@@ -5,6 +5,7 @@ import com.example.ticket.common.PageResult;
 import com.example.ticket.oplog.OpLog;
 import com.example.ticket.oplog.OpLogMapper;
 import com.example.ticket.oplog.OpLogRecord;
+import com.example.ticket.ratelimit.RateLimit;
 import com.example.ticket.common.Result;
 import com.example.ticket.security.CurrentUser;
 import com.example.ticket.ticket.TicketDtos.CreateTicketRequest;
@@ -31,6 +32,7 @@ public class TicketController {
     @PostMapping
     @PreAuthorize("hasRole('EMPLOYEE')")
     @OpLog(action = "提交工单", ticketId = "#result.data.id")
+    @RateLimit(key = "ticket:create", limit = "${app.rate-limit.create-per-minute:5}")
     public Result<Ticket> create(@Valid @RequestBody CreateTicketRequest req) {
         return Result.ok(ticketService.create(CurrentUser.get(), req));
     }
