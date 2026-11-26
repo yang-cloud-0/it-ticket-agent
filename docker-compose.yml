@@ -1,4 +1,5 @@
-# 开发环境依赖；完整部署（含后端、前端、Nginx）见后续提交
+# 一键启动：docker compose up -d --build，然后浏览器打开 http://localhost:8088
+# 只想本地跑后端调试时，可以只起依赖：docker compose up -d mysql redis rabbitmq
 services:
   mysql:
     image: mysql:8.0
@@ -12,3 +13,40 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123"]
       interval: 5s
       retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports: ["5672:5672", "15672:15672"]   # 15672 是管理台，guest/guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      MYSQL_HOST: mysql
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+      # 大模型配置从宿主机环境变量或同目录 .env 读取；不配也能跑，分类会走规则兜底
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://dashscope.aliyuncs.com/compatible-mode}
+      LLM_API_KEY: ${LLM_API_KEY:-not-configured}
+      LLM_MODEL: ${LLM_MODEL:-qwen-plus}
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+    ports: ["8080:8080"]
+
+  web:
+    build: ./web
+    depends_on: [backend]
+    ports: ["8088:80"]
