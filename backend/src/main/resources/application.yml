@@ -36,6 +36,9 @@ management:
         include: health
 
 app:
+  cache:
+    double-delete: true
+    second-delete-delay-ms: 500
   jwt:
     # 生产环境务必通过环境变量覆盖
     secret: ${JWT_SECRET:change-me-please-this-is-a-dev-only-secret-32b}

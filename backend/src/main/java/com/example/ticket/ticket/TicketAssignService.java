@@ -1,5 +1,6 @@
 package com.example.ticket.ticket;
 
+import com.example.ticket.cache.TicketCacheService;
 import com.example.ticket.common.BizException;
 import com.example.ticket.common.ErrorCode;
 import com.example.ticket.security.LoginUser;
@@ -28,6 +29,7 @@ public class TicketAssignService {
     private final TicketMapper ticketMapper;
     private final UserMapper userMapper;
     private final RedissonClient redisson;
+    private final TicketCacheService cache;
 
     public Ticket claim(LoginUser agent, Long id) {
         RLock lock = redisson.getLock("lock:ticket:" + id);
@@ -74,6 +76,7 @@ public class TicketAssignService {
         if (ticketMapper.updateById(t) == 0) {
             throw new BizException(ErrorCode.CONFLICT, "工单已被其他坐席抢走");
         }
+        cache.evictAfterWrite(id);
         return ticketMapper.selectById(id);
     }
 }

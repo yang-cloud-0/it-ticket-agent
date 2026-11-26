@@ -2,6 +2,7 @@ package com.example.ticket.ticket;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.ticket.cache.TicketCacheService;
 import com.example.ticket.common.BizException;
 import com.example.ticket.common.ErrorCode;
 import com.example.ticket.common.PageResult;
@@ -27,6 +28,7 @@ public class TicketService {
     private final TicketStateMachine stateMachine;
     private final IdempotencyGuard idempotency;
     private final TicketTxCreator txCreator;
+    private final TicketCacheService cache;
     private static final Duration IDEMPOTENT_TTL = Duration.ofSeconds(60);
 
     /**
@@ -70,7 +72,7 @@ public class TicketService {
     }
 
     public Ticket detail(LoginUser user, Long id) {
-        Ticket t = ticketMapper.selectById(id);
+        Ticket t = cache.get(id);
         if (t == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "工单不存在");
         }
@@ -83,8 +85,9 @@ public class TicketService {
         Ticket t = detail(user, id);
         stateMachine.check(user, t, target);
         if (ticketMapper.casStatus(id, t.getStatus(), target) == 0) {
-            throw new BizException(ErrorCode.CONFLICT); // 读到之后、更新之前被别人改了
+            throw new BizException(ErrorCode.CONFLICT); // 读到之后、更新之前被别人改了（也可能是缓存里的旧状态）
         }
+        cache.evictAfterWrite(id);
         return ticketMapper.selectById(id);
     }
 
