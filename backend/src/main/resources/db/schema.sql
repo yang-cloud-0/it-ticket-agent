@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS ticket (
     status      VARCHAR(16)   NOT NULL,
     creator_id  BIGINT        NOT NULL,
     assignee_id BIGINT        NULL,
+    version     INT           NOT NULL DEFAULT 0 COMMENT '乐观锁版本号',
     created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     resolved_at DATETIME      NULL,

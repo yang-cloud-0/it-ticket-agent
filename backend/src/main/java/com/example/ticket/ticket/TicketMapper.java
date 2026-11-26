@@ -16,9 +16,10 @@ public interface TicketMapper extends BaseMapper<Ticket> {
     /**
      * 带旧状态条件的更新（CAS）：两个请求同时把 IN_PROGRESS 改成 RESOLVED 时，
      * 只有一个能更新到 1 行，另一个更新 0 行，由 Service 报"已被修改"。
+     * 同时 version + 1，让持有旧版本号的乐观锁更新也能感知到这次修改。
      */
     @Update("""
-            UPDATE ticket SET status = #{to},
+            UPDATE ticket SET status = #{to}, version = version + 1,
               resolved_at = CASE WHEN #{to} = 'RESOLVED' THEN NOW() WHEN #{to} = 'REOPENED' THEN NULL ELSE resolved_at END
             WHERE id = #{id} AND status = #{from}
             """)

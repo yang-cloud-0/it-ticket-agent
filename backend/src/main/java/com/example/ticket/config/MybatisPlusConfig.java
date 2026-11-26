@@ -2,6 +2,7 @@ package com.example.ticket.config;
 
 import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
+import com.baomidou.mybatisplus.extension.plugins.inner.OptimisticLockerInnerInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +18,7 @@ public class MybatisPlusConfig {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
         PaginationInnerInterceptor page = new PaginationInnerInterceptor(DbType.MYSQL);
         page.setMaxLimit(100L); // 单页最多 100 条，防止前端传 size=100000
+        interceptor.addInnerInterceptor(new OptimisticLockerInnerInterceptor()); // 让 @Version 生效
         interceptor.addInnerInterceptor(page);
         return interceptor;
     }

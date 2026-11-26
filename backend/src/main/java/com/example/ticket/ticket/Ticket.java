@@ -3,6 +3,7 @@ package com.example.ticket.ticket;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.Version;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -20,6 +21,9 @@ public class Ticket {
     private TicketStatus status;
     private Long creatorId;
     private Long assigneeId;
+    /** 乐观锁：updateById 时自动带上 WHERE version = ? 并把 version + 1。 */
+    @Version
+    private Integer version;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime resolvedAt;

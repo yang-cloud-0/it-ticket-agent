@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class TicketController {
     private final TicketService ticketService;
     private final OpLogMapper opLogMapper;
+    private final TicketAssignService assignService;
 
     @PostMapping
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -46,6 +47,23 @@ public class TicketController {
     @OpLog(action = "变更状态", ticketId = "#id")
     public Result<Ticket> changeStatus(@PathVariable Long id, @Valid @RequestBody ChangeStatusRequest req) {
         return Result.ok(ticketService.changeStatus(CurrentUser.get(), id, req.target()));
+    }
+
+    @PostMapping("/{id}/claim")
+    @PreAuthorize("hasRole('AGENT')")
+    @OpLog(action = "抢单", ticketId = "#id")
+    public Result<Ticket> claim(@PathVariable Long id) {
+        return Result.ok(assignService.claim(CurrentUser.get(), id));
+    }
+
+    public record AssignRequest(@NotNull(message = "处理人不能为空") Long assigneeId) {
+    }
+
+    @PostMapping("/{id}/assign")
+    @PreAuthorize("hasRole('ADMIN')")
+    @OpLog(action = "指派", ticketId = "#id")
+    public Result<Ticket> assign(@PathVariable Long id, @Valid @RequestBody AssignRequest req) {
+        return Result.ok(assignService.adminAssign(id, req.assigneeId()));
     }
 
     @GetMapping("/stats")
