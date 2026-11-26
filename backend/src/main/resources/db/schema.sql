@@ -10,3 +10,19 @@ CREATE TABLE IF NOT EXISTS sys_user (
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_username (username)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='用户';
+
+CREATE TABLE IF NOT EXISTS ticket (
+    id          BIGINT PRIMARY KEY AUTO_INCREMENT,
+    title       VARCHAR(100)  NOT NULL,
+    content     VARCHAR(2000) NOT NULL,
+    category    VARCHAR(16)   NULL COMMENT 'NETWORK / ACCOUNT / HARDWARE / SOFTWARE / OTHER，提交时可不填',
+    priority    VARCHAR(4)    NOT NULL DEFAULT 'P3' COMMENT 'P1 最高 ~ P4 最低',
+    status      VARCHAR(16)   NOT NULL,
+    creator_id  BIGINT        NOT NULL,
+    assignee_id BIGINT        NULL,
+    created_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    resolved_at DATETIME      NULL,
+    KEY idx_creator_created (creator_id, created_at),
+    KEY idx_status_created (status, created_at)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='工单';
