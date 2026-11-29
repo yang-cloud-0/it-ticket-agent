@@ -88,6 +88,8 @@ cd backend && mvn test
 
 需要本机有 Docker。测试用 Testcontainers 起真实的 MySQL、Redis、RabbitMQ，不用 H2 或内存假实现，这样并发测试的结果才有意义。当前 18 个测试类、33 个用例全部通过。
 
+可复现的测试和实验条件见[测试记录](docs/test-evidence.md)。记录中列出历史观测、用例入口以及哪些断言可由测试自动核对。
+
 ## 核心设计
 
 ### 1. 权限与统一规范
