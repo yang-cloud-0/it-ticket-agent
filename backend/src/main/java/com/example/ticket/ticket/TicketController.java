@@ -1,6 +1,8 @@
 package com.example.ticket.ticket;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.example.ticket.assist.AssistResult;
+import com.example.ticket.assist.TicketAssistAgent;
 import com.example.ticket.common.PageResult;
 import com.example.ticket.oplog.OpLog;
 import com.example.ticket.oplog.OpLogMapper;
@@ -28,6 +30,7 @@ public class TicketController {
     private final TicketService ticketService;
     private final OpLogMapper opLogMapper;
     private final TicketAssignService assignService;
+    private final TicketAssistAgent assistAgent;
 
     @PostMapping
     @PreAuthorize("hasRole('EMPLOYEE')")
@@ -66,6 +69,18 @@ public class TicketController {
     @OpLog(action = "指派", ticketId = "#id")
     public Result<Ticket> assign(@PathVariable Long id, @Valid @RequestBody AssignRequest req) {
         return Result.ok(assignService.adminAssign(id, req.assigneeId()));
+    }
+
+    /**
+     * AI 处理建议：Agent 检索知识库和历史相似工单后给出建议。只给坐席和管理员；
+     * 先走 detail() 复用数据权限，再调模型（Controller 不开事务，模型调用不会占住数据库连接）。
+     * 调用模型有成本，按用户限流。
+     */
+    @PostMapping("/{id}/assist")
+    @PreAuthorize("hasAnyRole('AGENT','ADMIN')")
+    @RateLimit(key = "ticket:assist", limit = "${app.rate-limit.assist-per-minute:10}")
+    public Result<AssistResult> assist(@PathVariable Long id) {
+        return Result.ok(assistAgent.assist(ticketService.detail(CurrentUser.get(), id)));
     }
 
     @GetMapping("/stats")

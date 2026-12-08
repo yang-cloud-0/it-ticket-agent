@@ -25,6 +25,9 @@ spring:
         options:
           model: ${LLM_MODEL:qwen-plus}
           temperature: 0
+      embedding:
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-v3}
   rabbitmq:
     host: ${RABBITMQ_HOST:127.0.0.1}
     port: ${RABBITMQ_PORT:5672}
@@ -73,6 +76,7 @@ app:
     P4: PT24H
   rate-limit:
     create-per-minute: 5   # 每个员工每分钟最多提 5 张单
+    assist-per-minute: 10  # AI 处理建议每人每分钟最多 10 次（要花模型调用费）
   cache:
     double-delete: true
     second-delete-delay-ms: 500
